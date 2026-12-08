@@ -38,6 +38,16 @@ One paragraph, for the Reader who wants the mechanism and the evidence without t
 
 The paper's text, under the fidelity rule in `SKILL.md`. Check the first sentence of every Full tier: an opening that points back ("this model", "these equations", "It") lost its antecedent at the Node boundary and needs the noun named. Level-3 headings (`###`) may break up a long Full tier; take them from the paper's subsection headings where those fall inside the Node. Place each Figure (`![[fig-id]]`) in every Node that argues from it; a Figure may appear in several Nodes. Give an Equation label (`$$…$$ {#eq-name}`) to each equation the paper refers to by number, and refer to it as "Equation [[#eq-name]]".
 
+## Notation table
+
+A Reader hovering over an equation sees what each of its symbols means. The meanings come from two places: the Work's Notation table (`notation.yaml`; `\notation{symbol}{meaning}` in the preamble of the wrapped `.tex`) and each Node's own notation (its `notation` header; `\notation` lines after the Node's Edges). In a Node, its own entry for a symbol replaces the Work's. Papers reuse letters (one paper's `p` is a polynomial in one section and a density in another) and define symbols in passing ("where $N$ is the number of grains"), so a Work-wide table alone gets many equations wrong. Build the notation Node by Node:
+
+1. **The Work's table** holds only symbols that keep one meaning across the whole paper. A paper's own notation table goes there, one entry per symbol, in the paper's wording, after you have checked that each symbol really keeps that meaning everywhere; a symbol the paper also uses otherwise goes into the Nodes that use it otherwise. Write each symbol as the equations write it, with the paper's macros expanded, and split rows that define several symbols.
+2. **Each Node's notation** holds the symbols its equations use with a meaning of their own: those defined in its text ("where …", "with …", "let …"), those the Work's table does not have, and those whose table meaning is wrong here. Take each meaning from the Node's own text, or from where the paper defines the symbol. Standard symbols a Reader of the field may not know (the gamma function $\Gamma$, Euler's $e$ when it could be mistaken for an index) get an entry too.
+3. **Check every equation.** Run `node --no-warnings scripts/notation_check.mjs works/<id>`. For each display equation it prints what a Reader will see on hover, with where each meaning comes from (`node` or `work`), and the symbols no entry explains. Read every equation's list against the text around it: fix wrong meanings with a Node entry, and add an entry for every symbol listed as having none, until `--gaps` lists nothing you can explain. A symbol the paper never defines stays without an entry and goes into `review.md`.
+
+Meanings the paper does not state in words (a symbol defined only by an equation, or not at all) are your text: list them in `review.md` with the Gists.
+
 ## Primers
 
 A Primer explains one Concept from scratch to a Reader outside the field, in a page, without referring to the Work. Write one only for a Concept that the paper's audience knows but a newcomer would not (`primer-gp` for Gaussian processes); most papers need one or two, some none. It `explains` its Concept(s). It is entirely your text, so it is the first thing a reviewer checks.

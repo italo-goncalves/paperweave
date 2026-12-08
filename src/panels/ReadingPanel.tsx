@@ -119,13 +119,13 @@ function TrailCard({ item, index }: { item: TrailItem; index: number }) {
       </header>
 
       {item.collapsed ? (
-        node.tiers.gist && <Markdown className="card-body collapsed-gist" src={node.tiers.gist} />
+        node.tiers.gist && <Markdown className="card-body collapsed-gist" src={node.tiers.gist} node={node.id} />
       ) : (
         <>
           {shown !== wanted && !isPrimer && (
             <p className="tier-note">No {TIER_LABELS[wanted]} tier for this Node; showing {TIER_LABELS[shown]}.</p>
           )}
-          <Markdown className="card-body prose" src={node.tiers[shown] ?? ""} />
+          <Markdown className="card-body prose" src={node.tiers[shown] ?? ""} node={node.id} />
           {(out.length > 0 || inc.length > 0) && (
             <footer className="relations">
               {EDGE_TYPES.map((et) => {

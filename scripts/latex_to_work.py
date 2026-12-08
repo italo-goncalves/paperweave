@@ -96,6 +96,15 @@ def read_node(src, env, where):
         rest = rest[m.end():]
     if edges:
         meta["edges"] = {k: edges[k] for k in EDGE_TYPES if k in edges}
+    # The Node's own notation: \notation{symbol}{meaning} lines after its Edges.
+    notation = []
+    while rest.startswith("\\notation{"):
+        tex, j = latexread.group(rest, len("\\notation"), where)
+        meaning, j = latexread.group(rest, j, where)
+        notation.append({"tex": tex, "meaning": latexread.inline(meaning, f"{nid} notation for {tex}")})
+        rest = rest[j:].removeprefix("\n")
+    if notation:
+        meta["notation"] = notation
 
     if env == "primer":
         return nid, meta, "\n" + latexread.blocks(rest, nid) + "\n"
@@ -120,7 +129,7 @@ def read_node(src, env, where):
 def read_document(folder):
     folder = Path(folder)
     src = Source(folder / "main.tex")
-    manifest, figures = {}, {}
+    manifest, figures, notation = {}, {}, []
 
     if src.command() != "documentclass":
         raise FormatError(f"{src.where()}: the document must start with \\documentclass{{paperweave}}")
@@ -159,6 +168,9 @@ def read_document(folder):
         elif cmd == "declarefigure":
             fid, file, caption = src.arg(), src.arg(), src.arg()
             figures[fid] = {"file": file, **({"caption": latexread.inline(caption, f"caption of {fid}")} if caption else {})}
+        elif cmd == "notation":
+            tex, meaning = src.arg(), src.arg()
+            notation.append({"tex": tex, "meaning": latexread.inline(meaning, f"notation for {tex}")})
         else:
             raise FormatError(f"{where}: \\{cmd} is not part of the PaperWeave class")
 
@@ -208,12 +220,12 @@ def read_document(folder):
     if figures:
         manifest["figures"] = figures
     references = read_bib((folder / f"{bib}.bib").read_text(encoding="utf-8")) if bib else {}
-    return manifest, references, nodes
+    return manifest, references, nodes, notation
 
 
 def import_latex(latex_dir, work_dir):
-    manifest, references, nodes = read_document(latex_dir)
-    return write_work(work_dir, manifest, references, nodes, figures_from=latex_dir)
+    manifest, references, nodes, notation = read_document(latex_dir)
+    return write_work(work_dir, manifest, references, nodes, figures_from=latex_dir, notation=notation)
 
 
 if __name__ == "__main__":

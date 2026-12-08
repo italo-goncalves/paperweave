@@ -1,0 +1,12 @@
+- tex: y
+  meaning: an observation, as in Equation [[#eq-model]]
+- tex: f
+  meaning: the latent function of the [[concept-model|model]]
+- tex: x
+  meaning: an input location
+- tex: \varepsilon
+  meaning: '*independent* noise [@Smith2020a]'
+- tex: \boldsymbol{\Sigma}
+  meaning: covariance matrix of $y$
+- tex: z_i
+  meaning: a placeholder with an index

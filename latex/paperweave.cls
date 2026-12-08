@@ -9,11 +9,13 @@
 %%   \documentclass[noprimers]{paperweave}   leave Primers out of the PDF
 %%
 %% Preamble: \workid \title \author{A \and B} \workyear \venue \doi \code \keywords
-%%           \results{id,...} \declarefigure{id}{file}{caption} and an abstract environment.
+%%           \results{id,...} \declarefigure{id}{file}{caption} \notation{symbol}{meaning}
+%%           and an abstract environment.
 %% Nodes:    \begin{result}[contribution]{id}{Title} ... \end{result}, likewise method,
 %%           concept, context, discussion and conclusion; Primers in primers/<id>.tex,
 %%           pulled in with \includeprimer{id}.
 %% Inside:   \uses \reliesOn \supports \explains \discusses \situates \synthesises {ids},
+%%           then \notation{symbol}{meaning} for the Node's own symbols,
 %%           \gist{...}, and summary and full environments.
 %% Bodies:   \nodelink[text]{id} \showfigure{id} \citep \citet \subsection* itemize
 %%           pwtable \href \url \emph \textbf, and math.
@@ -36,6 +38,7 @@
 \RequirePackage{graphicx}
 \RequirePackage[export]{adjustbox}
 \RequirePackage{booktabs}
+\RequirePackage{longtable,array}
 \RequirePackage[dvipsnames]{xcolor}
 \RequirePackage{environ}
 \RequirePackage[margin=2.5cm]{geometry}
@@ -107,6 +110,41 @@
 \newcommand\declarefigure[3]{%
   \expandafter\def\csname pw@ff@#1\endcsname{#2}%
   \expandafter\def\csname pw@fc@#1\endcsname{#3}}
+
+%% ---- Notation --------------------------------------------------------------
+%% \notation{symbol}{meaning}, once per symbol. In the preamble it builds the Work's
+%% Notation table, printed before the References; inside a Node, after its Edges, it is that
+%% Node's own notation, printed after the Node. The app lists the entries an equation holds
+%% beside it, a Node's own replacing the Work's for the same symbol.
+\let\pw@notationlist\@empty
+\let\pw@nodenotation\@empty
+\newcommand\notation[2]{%
+  \ifx\pw@id\@empty\g@addto@macro\pw@notationlist{\pw@notationitem{#1}{#2}}%
+  \else\g@addto@macro\pw@nodenotation{\pw@nodesymbol{#1}{#2}}\fi}
+\def\pw@notationitem#1#2{\ensuremath{#1} & #2\tabularnewline}
+\def\pw@nodesymbol#1#2{\par\nobreak\noindent\ensuremath{#1}\enspace#2}
+\newcommand\pw@printnodenotation{%
+  \ifx\pw@nodenotation\@empty\else
+    \ifpw@suppress\else
+      \par\vspace{0.4em}{\footnotesize\setlength{\parskip}{0.1em}\noindent\textsf{\color{black!55}Symbols}\par\nobreak\pw@nodenotation\par}%
+    \fi
+  \fi
+  \global\let\pw@nodenotation\@empty}
+\newif\ifpw@notationdone
+\newcommand\pw@printnotation{%
+  \ifpw@notationdone\else\global\pw@notationdonetrue
+    \ifx\pw@notationlist\@empty\else
+      \section*{Notation}
+      {\small\setlength{\LTpre}{0pt}%
+       \begin{longtable}{@{}>{\raggedleft\arraybackslash}p{0.18\linewidth}@{\hspace{1em}}p{0.76\linewidth}@{}}
+         \pw@notationlist
+       \end{longtable}}%
+    \fi
+  \fi}
+\AtBeginDocument{%
+  \let\pw@bibliography\bibliography
+  \renewcommand\bibliography[1]{\pw@printnotation\pw@bibliography{#1}}}
+\AtEndDocument{\pw@printnotation}
 
 %% ---- Titles of Nodes, through the .aux file --------------------------------
 %% Written immediately and detokenized, so Nodes left out of the PDF still have them.
@@ -180,7 +218,7 @@
   \fi
   \ifdefined\pw@summary \ifnum\pw@choice=1 \pw@body\pw@summary\else\pw@discard\pw@summary\fi\fi
   \ifdefined\pw@full \ifnum\pw@choice=2 \pw@body\pw@full\else\pw@discard\pw@full\fi\fi
-  \pw@printnotes}
+  \pw@printnotes\pw@printnodenotation}
 \def\pw@body#1{\par\nobreak #1\par}
 \newif\ifpw@discarding
 \def\pw@discard#1{\setbox\z@\vbox{\pw@discardingtrue #1}}
@@ -233,7 +271,7 @@
    \else\begin{pw@primerbox}\hypertarget{node:#2}{}%
      {\small\sffamily\bfseries\color{pw@primer}PRIMER}\par\nobreak
      {\large\bfseries\boldmath #3\par}\nobreak\fi}
-  {\ifpw@suppress\egroup\else\pw@printnotes\end{pw@primerbox}\fi}
+  {\ifpw@suppress\egroup\global\let\pw@nodenotation\@empty\else\pw@printnotes\pw@printnodenotation\end{pw@primerbox}\fi}
 
 \newcommand\includeprimer[1]{%
   \ifpw@noprimers\pw@suppresstrue\fi

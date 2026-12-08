@@ -6,6 +6,8 @@ file: Work → LaTeX → Work, and later loading and saving in the app. Canonica
 - manifest.yaml: keys in MANIFEST_KEYS order; authors as a block list; keywords, results
   and order as flow lists; the Abstract as a literal block; a blank line before figures.
 - references.yaml: keys sorted, fields in a fixed order (bibtex.dump_references).
+- notation.yaml, only when the table has entries: one `- tex:` / `  meaning:` pair per
+  entry, in table order.
 - nodes/<id>.md: id, type, title, contribution (only when true), then Edges in
   EDGE_TYPES order; a blank line; tiers as `## Gist`, `## Summary`, `## Full` separated by
   one blank line; Primers have their body only. Every file ends with one newline.
@@ -80,18 +82,35 @@ def manifest_text(m):
     return "\n".join(out) + "\n"
 
 
+def notation_lines(entries, where, indent=""):
+    """Notation entries as YAML list lines (the Work's table, or a Node's `notation`)."""
+    out = []
+    for i, e in enumerate(entries):
+        if set(e) != {"tex", "meaning"}:
+            raise WriteError(f"{where} entry {i + 1}: needs exactly the keys tex and meaning")
+        meaning = latexread.inline(latexform.inline(e["meaning"]), f"{where} entry {i + 1}")
+        out += [f"{indent}- tex: {scalar(e['tex'])}", f"{indent}  meaning: {scalar(meaning)}"]
+    return out
+
+
+def notation_text(entries):
+    return "\n".join(notation_lines(entries, "notation")) + "\n"
+
+
 def node_text(nid, meta, body):
     """Canonical Node file from its header fields and Markdown body."""
     head = [f"id: {scalar(nid)}", f"type: {meta['type']}", f"title: {scalar(meta.get('title', nid))}"]
     if meta.get("contribution"):
         head.append("contribution: true")
     edges = meta.get("edges") or {}
-    unknown = set(edges) - set(EDGE_TYPES) or set(meta) - {"id", "type", "title", "contribution", "edges"}
+    unknown = set(edges) - set(EDGE_TYPES) or set(meta) - {"id", "type", "title", "contribution", "edges", "notation"}
     if unknown:
         raise WriteError(f"{nid}: unknown header keys or Edge types {sorted(unknown)}")
     lines = [f"  {e}: {flow(edges[e])}" for e in EDGE_TYPES if edges.get(e)]
     if lines:
         head += ["edges:", *lines]
+    if meta.get("notation"):
+        head += ["notation:", *notation_lines(meta["notation"], f"{nid} notation", "  ")]
     if meta["type"] == "primer":
         text = canonical_markdown(body.strip("\n"), nid)
     else:
@@ -105,9 +124,10 @@ def node_text(nid, meta, body):
     return "---\n" + "\n".join(head) + "\n---\n\n" + text + "\n"
 
 
-def write_work(folder, manifest, references, nodes, figures_from=None):
-    """Write a Work in canonical form. `nodes` maps id -> (meta, body). Figures are copied
-    from `figures_from` (a folder holding the files named in the manifest)."""
+def write_work(folder, manifest, references, nodes, figures_from=None, notation=None):
+    """Write a Work in canonical form. `nodes` maps id -> (meta, body), `notation` is the
+    list of notation entries. Figures are copied from `figures_from` (a folder holding the
+    files named in the manifest)."""
     out = Path(folder)
     if out.exists():
         for child in out.iterdir():
@@ -116,6 +136,8 @@ def write_work(folder, manifest, references, nodes, figures_from=None):
     write = lambda p, s: Path(p).write_text(s, encoding="utf-8", newline="\n")
     write(out / "manifest.yaml", manifest_text(manifest))
     write(out / "references.yaml", dump_references(references))
+    if notation:
+        write(out / "notation.yaml", notation_text(notation))
     for nid in sorted(nodes):
         meta, body = nodes[nid]
         write(out / "nodes" / f"{nid}.md", node_text(nid, meta, body))
@@ -130,4 +152,4 @@ def write_work(folder, manifest, references, nodes, figures_from=None):
 def canonicalise(work, folder):
     """Write a loaded workformat.Work to `folder` in canonical form."""
     nodes = {nid: (n["meta"], n["body"]) for nid, n in work.nodes.items()}
-    return write_work(folder, work.manifest, work.references, nodes, figures_from=work.folder)
+    return write_work(folder, work.manifest, work.references, nodes, figures_from=work.folder, notation=work.notation)

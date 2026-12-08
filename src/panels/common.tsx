@@ -4,9 +4,10 @@ import { renderInline, renderMarkdown } from "../render";
 import { TYPE_LABELS, type WorkNode } from "../work";
 import { useContentClicks } from "./useContentClicks";
 
-export function Markdown({ src, inline, className }: { src: string; inline?: boolean; className?: string }) {
+/** `node`: the Node whose text this is, so its equations list that Node's notation. */
+export function Markdown({ src, inline, className, node }: { src: string; inline?: boolean; className?: string; node?: string }) {
   const { work } = useReader();
-  const html = useMemo(() => (inline ? renderInline(work, src) : renderMarkdown(work, src)), [work, src, inline]);
+  const html = useMemo(() => (inline ? renderInline(work, src) : renderMarkdown(work, src, node)), [work, src, inline, node]);
   const onClick = useContentClicks();
   const Tag = inline ? "span" : "div";
   return <Tag className={className} onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />;

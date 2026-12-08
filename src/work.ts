@@ -3,6 +3,7 @@ import { layoutWork, type GraphLayout } from "./graphLayout";
 import { paperOrder } from "./paperOrder";
 import { formatReferences, type ReferenceFields } from "./references";
 import { numberEquations, type Equation } from "./equations";
+import { compileNotation, type Notation, type NotationEntry } from "./symbols";
 
 export const NODE_TYPES = ["result", "method", "concept", "primer", "context", "discussion", "conclusion"] as const;
 export type NodeType = (typeof NODE_TYPES)[number];
@@ -49,6 +50,8 @@ export interface WorkNode {
   tiers: Partial<Record<Tier, string>>;
   /** Figure ids referenced anywhere in the Node, in order of appearance. */
   figures: string[];
+  /** The Node's own notation entries, which replace the Work's for the same symbol here. */
+  notation: NotationEntry[];
 }
 
 export interface Figure {
@@ -85,14 +88,20 @@ export interface Work {
   paperRank: Record<string, number>;
   /** Labelled display equations by label, numbered across the Work. */
   equations: Record<string, Equation>;
-  /** Fixed Graph map positions. */
-  layout: GraphLayout;
+  /** The Work's Notation table, ready to match against equations (empty without notation.yaml). */
+  notation: Notation;
+  /** For each Node with entries of its own: those and the Work's, as matched there. */
+  nodeNotation: Record<string, Notation>;
+  /** Fixed Graph map positions, computed the first time they are read. */
+  readonly layout: GraphLayout;
 }
 
-const manifests = import.meta.glob("/works/*/manifest.yaml", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-const referenceFiles = import.meta.glob("/works/*/references.yaml", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-const nodeFiles = import.meta.glob("/works/*/nodes/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-const figureFiles = import.meta.glob("/works/*/figures/*", { query: "?url", import: "default", eager: true }) as Record<string, string>;
+// Works are bundled from works/ and from examples/ (both kept out of git).
+const manifests = import.meta.glob(["/works/*/manifest.yaml", "/examples/*/manifest.yaml"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const referenceFiles = import.meta.glob(["/works/*/references.yaml", "/examples/*/references.yaml"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const notationFiles = import.meta.glob(["/works/*/notation.yaml", "/examples/*/notation.yaml"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const nodeFiles = import.meta.glob(["/works/*/nodes/*.md", "/examples/*/nodes/*.md"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const figureFiles = import.meta.glob(["/works/*/figures/*", "/examples/*/figures/*"], { query: "?url", import: "default", eager: true }) as Record<string, string>;
 
 const FIGURE_REF = /!\[\[([a-z0-9-]+)\]\]/g;
 
@@ -120,7 +129,7 @@ function parseNode(id: string, text: string): { node: WorkNode; edges: Edge[] } 
   }
 
   return {
-    node: { id, type, title: String(meta.title ?? id), contribution: meta.contribution === true, tiers, figures },
+    node: { id, type, title: String(meta.title ?? id), contribution: meta.contribution === true, tiers, figures, notation: (meta.notation as NotationEntry[] | undefined) ?? [] },
     edges,
   };
 }
@@ -128,6 +137,9 @@ function parseNode(id: string, text: string): { node: WorkNode; edges: Edge[] } 
 function loadWork(dir: string): Work {
   const manifest = yaml.load(manifests[`${dir}/manifest.yaml`]) as Record<string, any>;
   const references = formatReferences((yaml.load(referenceFiles[`${dir}/references.yaml`] ?? "{}") ?? {}) as Record<string, ReferenceFields>);
+
+  const table = (yaml.load(notationFiles[`${dir}/notation.yaml`] ?? "[]") ?? []) as NotationEntry[];
+  const notation = compileNotation(table);
 
   const nodes: Record<string, WorkNode> = {};
   const edges: Edge[] = [];
@@ -144,7 +156,7 @@ function loadWork(dir: string): Work {
     figures[id] = { id, url: figureFiles[`${dir}/${f.file}`] ?? "", caption: f.caption ?? "" };
   }
 
-  const work: Omit<Work, "layout" | "paperOrder" | "paperRank" | "equations"> = {
+  const work: Omit<Work, "layout" | "paperOrder" | "paperRank" | "equations" | "notation" | "nodeNotation"> = {
     id: manifest.id,
     title: manifest.title,
     authors: manifest.authors ?? [],
@@ -164,7 +176,23 @@ function loadWork(dir: string): Work {
   const order = paperOrder(work);
   const paperRank = Object.fromEntries(order.map((id, i) => [id, i]));
   const equations = numberEquations(nodes, order);
-  return { ...work, paperOrder: order, paperRank, equations, layout: layoutWork(work as Work) };
+  const nodeNotation = Object.fromEntries(
+    Object.values(nodes).filter((n) => n.notation.length).map((n) => [n.id, compileNotation(table, n.notation)]),
+  );
+  // Only the Work being read needs its Graph map, so it is laid out on first use, not
+  // when the page loads.
+  let layout: GraphLayout | undefined;
+  return {
+    ...work,
+    paperOrder: order,
+    paperRank,
+    equations,
+    notation,
+    nodeNotation,
+    get layout() {
+      return (layout ??= layoutWork(work));
+    },
+  };
 }
 
 export const works: Work[] = Object.keys(manifests)
@@ -200,4 +228,9 @@ export function neighbourhood(work: Work, id: string): Set<string> {
 /** Nodes whose content shows a Figure. */
 export function figureOwners(work: Work, figureId: string): WorkNode[] {
   return Object.values(work.nodes).filter((n) => n.figures.includes(figureId));
+}
+
+/** The notation in force in a Node's text (the Work's table alone outside any Node). */
+export function notationFor(work: Work, nodeId?: string): Notation {
+  return (nodeId && work.nodeNotation[nodeId]) || work.notation;
 }

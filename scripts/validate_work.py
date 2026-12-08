@@ -34,6 +34,15 @@ EQ_REF = re.compile(r"\[\[#([^\]|]*)\]\]")
 LABEL_NAME = re.compile(r"eq-[a-z0-9-]+")
 
 
+def braces_balanced(tex):
+    depth = 0
+    for m in re.finditer(r"\\.|[{}]", tex):
+        depth += {"{": 1, "}": -1}.get(m.group(0), 0)
+        if depth < 0:
+            return False
+    return depth == 0
+
+
 def load_node(path):
     text = path.read_text(encoding="utf-8")
     m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
@@ -156,6 +165,51 @@ def main(work_dir):
                 errors.append(f"manifest: citation '{key}' in caption of {fid} not in references.yaml")
             used_refs.add(key)
 
+    # Notation: the Work's table and each Node's own entries, one symbol per entry, its
+    # meaning one line of inline syntax.
+    def check_notation(entries, where):
+        if not isinstance(entries, list):
+            errors.append(f"{where}: must be a list of entries with tex and meaning")
+            return []
+        seen = set()
+        for i, entry in enumerate(entries, 1):
+            if not isinstance(entry, dict) or set(entry) != {"tex", "meaning"}:
+                errors.append(f"{where} entry {i}: needs exactly the keys tex and meaning")
+                continue
+            tex, meaning = entry["tex"], entry["meaning"]
+            if not isinstance(tex, str) or not tex.strip() or not isinstance(meaning, str) or not meaning.strip():
+                errors.append(f"{where} entry {i}: tex and meaning must be non-empty text")
+                continue
+            if "\n" in tex or "$" in tex or "%" in tex or not braces_balanced(tex):
+                errors.append(f"{where} entry {i}: tex must be one line of math, without $ or %, with balanced braces: {tex!r}")
+            if (tex, meaning) in seen:
+                errors.append(f"{where} entry {i}: repeats an earlier entry for {tex}")
+            seen.add((tex, meaning))
+            try:
+                latexform.inline(meaning)
+            except latexform.FormatError as e:
+                errors.append(f"{where} entry {i} ({tex}): {e}")
+            for link in INLINE.findall(meaning):
+                if link not in nodes:
+                    errors.append(f"{where} entry {i} ({tex}): inline link to missing node '{link}'")
+            for label in EQ_REF.findall(meaning):
+                if label not in eq_owner:
+                    errors.append(f"{where} entry {i} ({tex}): reference to missing equation label '{label}'")
+            for key in CITE.findall(meaning):
+                if key not in refs:
+                    errors.append(f"{where} entry {i} ({tex}): citation '{key}' not in references.yaml")
+                used_refs.add(key)
+        return entries
+
+    notation_file = work / "notation.yaml"
+    notation = check_notation(yaml.safe_load(notation_file.read_text(encoding="utf-8")) if notation_file.exists() else [], "notation")
+    work_entries = {(e.get("tex"), e.get("meaning")) for e in notation if isinstance(e, dict)}
+    for nid, (meta, _) in nodes.items():
+        own = check_notation(meta.get("notation") or [], f"{nid} notation")
+        for e in own:
+            if isinstance(e, dict) and (e.get("tex"), e.get("meaning")) in work_entries:
+                notes.append(f"{nid}: notation entry for {e.get('tex')} repeats the Work's Notation table")
+
     for r in manifest.get("results", []):
         if nodes.get(r, ({},))[0].get("type") != "result":
             errors.append(f"manifest: results entry '{r}' is not a result node")
@@ -212,7 +266,7 @@ def main(work_dir):
     for meta, _ in nodes.values():
         counts[meta.get("type")] = counts.get(meta.get("type"), 0) + 1
     print(f"{len(nodes)} nodes: " + ", ".join(f"{v} {k}" for k, v in sorted(counts.items())))
-    print(f"{sum(incoming.values())} edges, {len(figures)} figures, {len(used_refs)} references cited")
+    print(f"{sum(incoming.values())} edges, {len(figures)} figures, {len(used_refs)} references cited, {len(notation)} notation entries")
     for n in notes:
         print("note:", n)
     for e in errors:

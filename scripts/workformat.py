@@ -38,6 +38,8 @@ class Work:
         self.manifest = yaml.safe_load(read_text(self.folder / "manifest.yaml")) or {}
         refs = self.folder / "references.yaml"
         self.references = (yaml.safe_load(read_text(refs)) or {}) if refs.exists() else {}
+        notation = self.folder / "notation.yaml"
+        self.notation = (yaml.safe_load(read_text(notation)) or []) if notation.exists() else []
         self.nodes = {}  # id -> {"meta": dict, "body": str}
         for path in sorted((self.folder / "nodes").glob("*.md")):
             meta, body = split_node(read_text(path))

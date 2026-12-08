@@ -38,6 +38,10 @@ _Avoid_: Figure node, asset
 An author-chosen name that numbers a display equation and lets other Nodes refer to it; numbers run across the Work in Paper order.
 _Avoid_: Equation tag, anchor
 
+**Notation table**:
+The Work's list of symbols that keep one meaning throughout, with their meanings; a Node adds or replaces entries for its own symbols. A Reader hovering over a display equation sees the entries in force there for the symbols in it.
+_Avoid_: Glossary (that is this file), symbol list, nomenclature
+
 **Note**:
 A short aside attached to a point in a Node's Summary, Full tier or Primer, shown on demand when reading and listed after its Node in the Linear version; each tier has its own Notes.
 _Avoid_: Footnote, endnote, sidenote

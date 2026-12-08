@@ -1,6 +1,7 @@
 import MarkdownIt from "markdown-it";
 import katex from "katex";
-import type { Work } from "./work";
+import { notationFor, type Work } from "./work";
+import { symbolsIn } from "./symbols";
 
 const md = new MarkdownIt({ html: true, linkify: true, typographer: true });
 
@@ -23,9 +24,11 @@ interface Placeholders {
   /** Note numbers in marker order, and each Note's text from its `[^n]: text` line. */
   notes: string[];
   noteText: Record<string, string>;
+  /** The Node whose text this is, for its notation. */
+  node?: string;
 }
 
-const emptyPlaceholders = (): Placeholders => ({ math: [], figures: [], notes: [], noteText: {} });
+const emptyPlaceholders = (node?: string): Placeholders => ({ math: [], figures: [], notes: [], noteText: {}, node });
 
 /** Removes Note definitions (`[^n]: text` lines) from a tier, keeping their text. */
 function takeNotes(src: string, ph: Placeholders): string {
@@ -110,8 +113,12 @@ function postprocess(work: Work, html: string, ph: Placeholders): string {
   html = html.replace(/<p>MATHPH(\d+)X<\/p>/g, (_, i) => {
     const m = ph.math[Number(i)];
     const eq = m.label ? work.equations[m.label] : undefined;
-    if (!eq) return `<div class="math-display">${renderMath(m.tex, true)}</div>`;
-    return `<div class="math-display math-numbered" data-eq-anchor="${eq.label}">${renderMath(m.tex, true)}<span class="eq-number">(${eq.number})</span></div>`;
+    // The notation entries it holds, which SymbolPopover lists on hover or focus.
+    const symbols = symbolsIn(m.tex, notationFor(work, ph.node));
+    const scope = ph.node ? ` data-notation="${ph.node}"` : "";
+    const attrs = symbols.length ? ` data-symbols="${symbols.join(" ")}"${scope} tabindex="0"` : "";
+    if (!eq) return `<div class="math-display"${attrs}>${renderMath(m.tex, true)}</div>`;
+    return `<div class="math-display math-numbered" data-eq-anchor="${eq.label}"${attrs}>${renderMath(m.tex, true)}<span class="eq-number">(${eq.number})</span></div>`;
   });
   html = html.replace(/MATHPH(\d+)X/g, (_, i) => {
     const m = ph.math[Number(i)];
@@ -133,8 +140,9 @@ export function figureHtml(work: Work, id: string): string {
   return `<figure class="figure" data-fig="${id}"><img src="${fig.url}" alt="" loading="lazy" data-fig="${id}"/><figcaption>${renderInline(work, fig.caption)}</figcaption></figure>`;
 }
 
-export function renderMarkdown(work: Work, src: string): string {
-  const ph = emptyPlaceholders();
+/** `node` is the Node whose text this is, so its equations use its notation. */
+export function renderMarkdown(work: Work, src: string, node?: string): string {
+  const ph = emptyPlaceholders(node);
   return postprocess(work, md.render(preprocess(work, takeNotes(src, ph), ph)), ph);
 }
 
