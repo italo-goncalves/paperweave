@@ -6,7 +6,7 @@ import { Markdown, NodeChip, TypeBadge } from "./common";
 const TIER_LABELS: Record<Tier, string> = { gist: "Gist", summary: "Summary", full: "Full" };
 
 export function ReadingPanel() {
-  const { state, dispatch } = useReader();
+  const { work, state, dispatch } = useReader();
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,10 +26,25 @@ export function ReadingPanel() {
   }, [state.scrollTick]);
 
   if (state.trail.length === 0) {
+    const starts = [...work.results, work.conclusion].map((id) => work.nodes[id]).filter(Boolean);
     return (
       <div className="empty">
-        <p>Your Trail is empty.</p>
-        <p>Pick a Result from the Results list to start. Every Node you open joins the Trail at its place in the Paper order.</p>
+        {state.cleared && (
+          <p className="undo-bar" role="status">
+            Trail cleared.
+            <button className="link-btn" onClick={() => dispatch({ type: "restoreTrail" })}>
+              Undo
+            </button>
+          </p>
+        )}
+        <p>Your Trail is empty. Open a Result to start; every Node you open joins the Trail at its place in the Paper order.</p>
+        <ul className="start-list">
+          {starts.map((n) => (
+            <li key={n.id}>
+              <NodeChip node={n} fresh />
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }
@@ -84,6 +99,7 @@ function TrailCard({ item, index }: { item: TrailItem; index: number }) {
         <h2 className="card-title">
           <Markdown src={node.title} inline />
         </h2>
+        <span className="card-controls">
         {!isPrimer && (
           <div className="tiers" role="group" aria-label="Detail tier">
             {TIERS.map((t) => {
@@ -116,6 +132,7 @@ function TrailCard({ item, index }: { item: TrailItem; index: number }) {
         >
           ×
         </button>
+        </span>
       </header>
 
       {item.collapsed ? (

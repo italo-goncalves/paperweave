@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ReaderProvider, useReader } from "./state";
+import { ReaderProvider, useAddressSync, useReader } from "./state";
 import { works, TIERS, type Tier } from "./work";
 import { DEFAULT_LAYOUT, PANEL_TITLES, PanelLayout, useLayout, type PanelId } from "./Layout";
 import { ResultsList } from "./panels/ResultsList";
@@ -9,6 +9,7 @@ import { FigurePanel, Lightbox } from "./panels/FigurePanel";
 import { EquationPopover } from "./panels/EquationPopover";
 import { NotePopover } from "./panels/NotePopover";
 import { SymbolPopover } from "./panels/SymbolPopover";
+import { THEME_CHOICES, THEME_LABELS, useTheme } from "./theme";
 
 const TIER_LABELS: Record<Tier, string> = { gist: "Gist", summary: "Summary", full: "Full" };
 
@@ -23,7 +24,9 @@ export function App() {
   const work = works.find((w) => w.id === workId) ?? works[0];
   if (!work) return <p className="empty">No Work found in /works.</p>;
   const chooseWork = (id: string) => {
+    // A new Work starts with an empty Trail: the open Nodes belong to the old one.
     const url = new URL(window.location.href);
+    url.search = "";
     url.searchParams.set("work", id);
     window.history.replaceState(null, "", url);
     setWorkId(id);
@@ -39,6 +42,8 @@ export function App() {
 function Shell({ onChooseWork }: { onChooseWork: (id: string) => void }) {
   const { work, state, dispatch } = useReader();
   const [layout, setLayout] = useLayout();
+  useAddressSync(state);
+  const [theme, setTheme] = useTheme();
 
   useEffect(() => {
     document.title = `${work.title} · PaperWeave`;
@@ -73,7 +78,8 @@ function Shell({ onChooseWork }: { onChooseWork: (id: string) => void }) {
           <select className="topbar-work work-select" aria-label="Work" title={work.title} value={work.id} onChange={(e) => onChooseWork(e.target.value)}>
             {works.map((w) => (
               <option key={w.id} value={w.id}>
-                {w.title}
+                {/* Two versions of one paper share a title; the id tells them apart. */}
+                {works.some((o) => o !== w && o.title === w.title) ? `${w.title} (${w.id})` : w.title}
               </option>
             ))}
           </select>
@@ -107,6 +113,16 @@ function Shell({ onChooseWork }: { onChooseWork: (id: string) => void }) {
               );
             })}
           </span>
+          <label className="ctl">
+            <span>Theme</span>
+            <span className="seg" role="group" aria-label="Theme">
+              {THEME_CHOICES.map((t) => (
+                <button key={t} className={theme === t ? "seg-on" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>
+                  {THEME_LABELS[t]}
+                </button>
+              ))}
+            </span>
+          </label>
           <button className="link-btn" onClick={() => setLayout(() => DEFAULT_LAYOUT)}>
             Reset layout
           </button>

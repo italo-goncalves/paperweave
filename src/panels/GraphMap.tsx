@@ -9,13 +9,14 @@ function cssVar(name: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+/** The active theme. Cytoscape copies colours when it styles the graph, so it must restyle on a change. */
 function useColorScheme() {
-  const [dark, setDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const read = () => document.documentElement.dataset.theme === "dark";
+  const [dark, setDark] = useState(read);
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const on = () => setDark(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
+    const mo = new MutationObserver(() => setDark(read()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
   }, []);
   return dark;
 }
@@ -204,9 +205,14 @@ export function GraphMap() {
       <div className="graph-bar">
         <span>
           {active
-            ? `“${plainTitle(active.title)}” and its ${(focus?.size ?? 1) - 1} neighbours`
+            ? `“${plainTitle(active.title)}” and its ${(focus?.size ?? 1) - 1} neighbour${(focus?.size ?? 1) - 1 === 1 ? "" : "s"}`
             : `${Object.keys(work.nodes).length} Nodes, layered from Context to the Conclusion`}
         </span>
+        {!active && state.cleared && (
+          <button className="link-btn" onClick={() => dispatch({ type: "restoreTrail" })} title="Bring back the Trail you just cleared">
+            Undo clear
+          </button>
+        )}
         {active && (
           <button className="link-btn" onClick={() => dispatch({ type: "clearTrail" })} title="Clear the Trail and the highlight">
             Clear
