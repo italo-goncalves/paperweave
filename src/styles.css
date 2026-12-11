@@ -91,7 +91,7 @@ a { color: var(--type-method); }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 10px; border-bottom: 1px solid var(--border); background: var(--bg-sunk); cursor: grab; user-select: none; }
 .panel-head:active { cursor: grabbing; }
 .grip { color: var(--text-muted); }
-.panel-title { font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); flex: 1; }
+.panel-title { font-weight: 600; font-size: 0.875rem; flex: 1; }
 .panel-body { flex: 1; min-height: 0; overflow: auto; position: relative; }
 .app { overflow: hidden; }
 .splitter { flex: none; }
@@ -106,7 +106,7 @@ a { color: var(--type-method); }
 .undo-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--text); }
 
 /* Badges & chips */
-.badge { display: inline-block; font-size: 0.6563rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; color: #fff; white-space: nowrap; }
+.badge { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 2px 7px; border-radius: 4px; color: #fff; white-space: nowrap; }
 .badge-result { background: var(--type-result); }
 .badge-method { background: var(--type-method); }
 .badge-concept { background: var(--type-concept); }
@@ -142,7 +142,7 @@ a { color: var(--type-method); }
 .entry-current { background: var(--accent-soft); }
 .entry-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .entry-gist { color: var(--text-muted); font-size: 0.8125rem; line-height: 1.45; }
-.browse-group h3 { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 12px 0 6px; }
+.browse-group h3 { font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); margin: 12px 0 6px; }
 .code-link { font-size: 0.75rem; color: var(--text-muted); word-break: break-all; }
 
 /* Reading panel */
@@ -173,7 +173,7 @@ a { color: var(--type-method); }
 .collapsed-gist p { margin: 0; }
 .relations { border-top: 1px dashed var(--border); padding: 8px 14px 10px; display: flex; flex-direction: column; gap: 5px; }
 .rel { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.rel-label { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); min-width: 92px; }
+.rel-label { font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); min-width: 92px; }
 .rel-in .rel-label { font-style: italic; }
 
 /* Prose */
@@ -181,7 +181,7 @@ a { color: var(--type-method); }
 /* Running text stays a readable measure in a wide Panel; figures, tables and equations keep the full width. */
 .card-body.prose > :is(p, ul, ol, h3) { max-width: 72ch; }
 .prose p { margin: 0.6em 0; }
-.prose h3 { font-family: var(--font-ui); font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin: 1.4em 0 0.4em; }
+.prose h3 { font-family: var(--font-ui); font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); margin: 1.4em 0 0.4em; }
 .prose table { border-collapse: collapse; font-family: var(--font-ui); font-size: 0.8125rem; margin: 0.8em 0; display: block; max-width: 100%; overflow-x: auto; font-variant-numeric: tabular-nums; }
 .prose th, .prose td { border: 1px solid var(--border); padding: 4px 10px; text-align: left; }
 .prose :is(ul, ol) { padding-left: 1.3em; }
