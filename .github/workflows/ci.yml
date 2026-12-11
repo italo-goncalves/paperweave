@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          # The tests run TypeScript directly, which needs Node 23.6 or later.
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # The tests compile a Linear version with latexmk and format references with bibtex.
+      - name: Install LaTeX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended lmodern
+
+      - run: npm ci
+      - run: pip install -r requirements.txt
+
+      # Type check and production build.
+      - run: npm run build
+
+      # Work format, Paper order, references, equations, LaTeX round trip and symbols.
+      - run: npm test
+        env:
+          PYTHONIOENCODING: utf-8
