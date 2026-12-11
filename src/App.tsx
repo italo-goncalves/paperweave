@@ -9,6 +9,7 @@ import { FigurePanel, Lightbox } from "./panels/FigurePanel";
 import { EquationPopover } from "./panels/EquationPopover";
 import { NotePopover } from "./panels/NotePopover";
 import { SymbolPopover } from "./panels/SymbolPopover";
+import { THEME_CHOICES, THEME_LABELS, useTheme } from "./theme";
 
 const TIER_LABELS: Record<Tier, string> = { gist: "Gist", summary: "Summary", full: "Full" };
 
@@ -42,6 +43,7 @@ function Shell({ onChooseWork }: { onChooseWork: (id: string) => void }) {
   const { work, state, dispatch } = useReader();
   const [layout, setLayout] = useLayout();
   useAddressSync(state);
+  const [theme, setTheme] = useTheme();
 
   useEffect(() => {
     document.title = `${work.title} · PaperWeave`;
@@ -111,6 +113,16 @@ function Shell({ onChooseWork }: { onChooseWork: (id: string) => void }) {
               );
             })}
           </span>
+          <label className="ctl">
+            <span>Theme</span>
+            <span className="seg" role="group" aria-label="Theme">
+              {THEME_CHOICES.map((t) => (
+                <button key={t} className={theme === t ? "seg-on" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>
+                  {THEME_LABELS[t]}
+                </button>
+              ))}
+            </span>
+          </label>
           <button className="link-btn" onClick={() => setLayout(() => DEFAULT_LAYOUT)}>
             Reset layout
           </button>

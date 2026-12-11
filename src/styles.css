@@ -23,8 +23,8 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+/* src/theme.ts sets data-theme from the Reader's choice, or from the system when it is Auto. */
+:root[data-theme="dark"] {
     --bg: #161614;
     --bg-panel: #1f1f1c;
     --bg-sunk: #191917;
@@ -43,7 +43,6 @@
     --type-discussion: #facc15;
     --type-conclusion: #fb7185;
     color-scheme: dark;
-  }
 }
 
 * { box-sizing: border-box; }
@@ -114,9 +113,7 @@ a { color: var(--type-method); }
 .badge-context { background: var(--type-context); }
 .badge-discussion { background: var(--type-discussion); color: #1c1a10; }
 .badge-conclusion { background: var(--type-conclusion); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .badge { color: #111; }
-}
+:root[data-theme="dark"] .badge { color: #111; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .chip { border: 1px solid var(--border); border-left: 4px solid var(--type-context); background: var(--bg-panel); border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 0.7813rem; text-align: left; }
