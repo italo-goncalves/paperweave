@@ -5,6 +5,7 @@ Each construct has exactly one LaTeX form, so LaTeX → Work can invert it (ADR 
   paragraph line          the same line, special characters escaped
   ### / #### heading      \\subsection*{…} / \\subsubsection*{…}
   - item lines            itemize, one \\item per line
+  1. 2. … item lines      enumerate, one \\item per line (numbered from 1, no gaps)
   pipe table              pwtable with a column spec (l, c, r) from the separator row
   ![[fig]] line           \\showfigure{fig}
   [[id]] / [[id|text]]    \\nodelink{id} / \\nodelink[text]{id}
@@ -178,6 +179,19 @@ def blocks(text, where="body", notes=True):
                     i += 1
                 out.append(r"\end{itemize}")
                 continue
+            if re.match(r"\d+\. ", line):
+                # enumerate numbers its items itself, so only 1, 2, 3, … survive the round trip.
+                out.append(r"\begin{enumerate}")
+                n = 1
+                while i < len(lines) and re.match(r"\d+\. ", lines[i]):
+                    num, text = lines[i].split(". ", 1)
+                    if int(num) != n:
+                        raise FormatError(f"{where}: a numbered list must count 1, 2, 3, …; found {num}. where {n}. was expected")
+                    out.append(r"\item " + _inline(text, defs))
+                    n += 1
+                    i += 1
+                out.append(r"\end{enumerate}")
+                continue
             m = re.fullmatch(r"!\[\[([a-z0-9-]+)\]\]\s*", line)
             if m:
                 out.append(f"\\showfigure{{{m.group(1)}}}")
@@ -185,7 +199,7 @@ def blocks(text, where="body", notes=True):
                 out.append(f"\\subsubsection*{{{_inline(line[5:], defs)}}}")
             elif line.startswith("### "):
                 out.append(f"\\subsection*{{{_inline(line[4:], defs)}}}")
-            elif re.match(r"(#{1,2}|#{5,}) |\d+\. |\* |> |    |\t|```", line):
+            elif re.match(r"(#{1,2}|#{5,}) |\* |> |    |\t|```", line):
                 raise FormatError(f"{where}: unsupported Markdown line {line[:60]!r}")
             else:
                 out.append(_inline(line, defs))

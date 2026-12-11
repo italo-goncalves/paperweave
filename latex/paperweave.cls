@@ -17,7 +17,7 @@
 %% Inside:   \uses \reliesOn \supports \explains \discusses \situates \synthesises {ids},
 %%           then \notation{symbol}{meaning} for the Node's own symbols,
 %%           \gist{...}, and summary and full environments.
-%% Bodies:   \nodelink[text]{id} \showfigure{id} \citep \citet \subsection* itemize
+%% Bodies:   \nodelink[text]{id} \showfigure{id} \citep \citet \subsection* itemize enumerate
 %%           pwtable \href \url \emph \textbf, and math.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesClass{paperweave}[2026/11/20 PaperWeave Works as LaTeX documents]
