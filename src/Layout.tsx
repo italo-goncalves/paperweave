@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 
 export type PanelId = "results" | "reading" | "graph" | "figures";
 
@@ -111,23 +111,34 @@ export function PanelLayout({ layout, setLayout, render, headerExtras }: Props) 
     setDropHint(null);
   };
 
-  // Splitters
+  // Splitters. A column pair or Panel pair keeps its total; each side keeps a minimum share.
+  const sumVisibleWidths = () => visibleCols.reduce((s, c) => s + layout.widths[c.i], 0);
+  const setColSplit = (leftCol: number, rightCol: number, w0: number, w1: number, delta: number) => {
+    const sum = sumVisibleWidths();
+    const a = Math.max(0.08 * sum, Math.min(w0 + w1 - 0.08 * sum, w0 + delta));
+    setLayout((l) => {
+      const widths = [...l.widths];
+      widths[leftCol] = a;
+      widths[rightCol] = w0 + w1 - a;
+      return { ...l, widths };
+    });
+  };
+  const setRowSplit = (top: PanelId, bottom: PanelId, panels: PanelId[], g0: number, g1: number, delta: number) => {
+    const sum = panels.reduce((s, p) => s + layout.grow[p], 0);
+    const a = Math.max(0.1 * sum, Math.min(g0 + g1 - 0.1 * sum, g0 + delta));
+    setLayout((l) => ({ ...l, grow: { ...l.grow, [top]: a, [bottom]: g0 + g1 - a } }));
+  };
+  /** Arrow keys move a focused splitter by 2% of the space it divides. */
+  const keyStep = (e: KeyboardEvent, back: string, forward: string) =>
+    e.key === back ? -0.02 : e.key === forward ? 0.02 : 0;
+
   const startColResize = (e: RPointerEvent, leftCol: number, rightCol: number) => {
     e.preventDefault();
     const total = root.current?.getBoundingClientRect().width ?? 1;
     const startX = e.clientX;
-    const sumVisible = visibleCols.reduce((s, c) => s + layout.widths[c.i], 0);
+    const sumVisible = sumVisibleWidths();
     const [w0, w1] = [layout.widths[leftCol], layout.widths[rightCol]];
-    const onMove = (ev: PointerEvent) => {
-      const delta = ((ev.clientX - startX) / total) * sumVisible;
-      const a = Math.max(0.08 * sumVisible, Math.min(w0 + w1 - 0.08 * sumVisible, w0 + delta));
-      setLayout((l) => {
-        const widths = [...l.widths];
-        widths[leftCol] = a;
-        widths[rightCol] = w0 + w1 - a;
-        return { ...l, widths };
-      });
-    };
+    const onMove = (ev: PointerEvent) => setColSplit(leftCol, rightCol, w0, w1, ((ev.clientX - startX) / total) * sumVisible);
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -142,11 +153,7 @@ export function PanelLayout({ layout, setLayout, render, headerExtras }: Props) 
     const startY = e.clientY;
     const sum = panels.reduce((s, p) => s + layout.grow[p], 0);
     const [g0, g1] = [layout.grow[top], layout.grow[bottom]];
-    const onMove = (ev: PointerEvent) => {
-      const delta = ((ev.clientY - startY) / total) * sum;
-      const a = Math.max(0.1 * sum, Math.min(g0 + g1 - 0.1 * sum, g0 + delta));
-      setLayout((l) => ({ ...l, grow: { ...l.grow, [top]: a, [bottom]: g0 + g1 - a } }));
-    };
+    const onMove = (ev: PointerEvent) => setRowSplit(top, bottom, panels, g0, g1, ((ev.clientY - startY) / total) * sum);
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -155,13 +162,42 @@ export function PanelLayout({ layout, setLayout, render, headerExtras }: Props) 
     window.addEventListener("pointerup", onUp);
   };
 
+  if (layout.hidden.length === Object.keys(PANEL_TITLES).length) {
+    return (
+      <div className="layout">
+        <div className="empty layout-empty">
+          <p>Every Panel is hidden.</p>
+          <button className="toggle toggle-on" onClick={() => setLayout((l) => ({ ...l, hidden: [] }))}>
+            Show all Panels
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`layout${dragging ? " is-dragging" : ""}`} ref={root} onDragEnd={() => { setDragging(null); setDropHint(null); }}>
       {visibleCols.map((c, vi) => {
         const colRef = { current: null as HTMLElement | null };
         return (
           <FragmentCol key={c.i}>
-            {vi > 0 && <div className="splitter splitter-v" onPointerDown={(e) => startColResize(e, visibleCols[vi - 1].i, c.i)} />}
+            {vi > 0 && (
+              <div
+                className="splitter splitter-v"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize columns"
+                tabIndex={0}
+                onPointerDown={(e) => startColResize(e, visibleCols[vi - 1].i, c.i)}
+                onKeyDown={(e) => {
+                  const step = keyStep(e, "ArrowLeft", "ArrowRight");
+                  if (!step) return;
+                  e.preventDefault();
+                  const [l, r] = [visibleCols[vi - 1].i, c.i];
+                  setColSplit(l, r, layout.widths[l], layout.widths[r], step * sumVisibleWidths());
+                }}
+              />
+            )}
             <div
               className="column"
               ref={(el) => {
@@ -179,7 +215,24 @@ export function PanelLayout({ layout, setLayout, render, headerExtras }: Props) 
               {c.panels.length === 0 && <div className={`drop-empty${dropHint?.col === c.i ? " drop-target" : ""}`}>Drop here</div>}
               {c.panels.map((p, pi) => (
                 <FragmentCol key={p}>
-                  {pi > 0 && <div className="splitter splitter-h" onPointerDown={(e) => startRowResize(e, colRef.current, c.panels[pi - 1], p, c.panels)} />}
+                  {pi > 0 && (
+                    <div
+                      className="splitter splitter-h"
+                      role="separator"
+                      aria-orientation="horizontal"
+                      aria-label="Resize Panels"
+                      tabIndex={0}
+                      onPointerDown={(e) => startRowResize(e, colRef.current, c.panels[pi - 1], p, c.panels)}
+                      onKeyDown={(e) => {
+                        const step = keyStep(e, "ArrowUp", "ArrowDown");
+                        if (!step) return;
+                        e.preventDefault();
+                        const top = c.panels[pi - 1];
+                        const sum = c.panels.reduce((s, q) => s + layout.grow[q], 0);
+                        setRowSplit(top, p, c.panels, layout.grow[top], layout.grow[p], step * sum);
+                      }}
+                    />
+                  )}
                   <section
                     className={`panel panel-${p}${dragging === p ? " panel-dragging" : ""}${dropHint?.col === c.i && dropHint.index === pi ? " drop-before" : ""}${dropHint?.col === c.i && dropHint.index === pi + 1 && pi === c.panels.length - 1 ? " drop-after" : ""}`}
                     style={{ flexGrow: layout.grow[p] }}

@@ -137,7 +137,7 @@ function postprocess(work: Work, html: string, ph: Placeholders): string {
 export function figureHtml(work: Work, id: string): string {
   const fig = work.figures[id];
   if (!fig) return `<p class="missing">Missing figure ${escapeHtml(id)}</p>`;
-  return `<figure class="figure" data-fig="${id}"><img src="${fig.url}" alt="" loading="lazy" data-fig="${id}"/><figcaption>${renderInline(work, fig.caption)}</figcaption></figure>`;
+  return `<figure class="figure" data-fig="${id}"><img src="${fig.url}" alt="" loading="lazy" data-fig="${id}" tabindex="0" role="button" aria-label="Enlarge figure"/><figcaption>${renderInline(work, fig.caption)}</figcaption></figure>`;
 }
 
 /** `node` is the Node whose text this is, so its equations use its notation. */

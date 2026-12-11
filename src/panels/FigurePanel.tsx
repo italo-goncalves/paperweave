@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useReader } from "../state";
 import { figureOwners } from "../work";
 import { Markdown, NodeChip } from "./common";
@@ -29,7 +30,9 @@ export function FigurePanel() {
         const owners = figureOwners(work, id);
         return (
           <figure key={id} className="figure fig-card">
-            <img src={fig.url} alt="" loading="lazy" onClick={() => dispatch({ type: "lightbox", id })} title="Enlarge" />
+            <button className="fig-open" onClick={() => dispatch({ type: "lightbox", id })} title="Enlarge figure" aria-label="Enlarge figure">
+              <img src={fig.url} alt="" loading="lazy" />
+            </button>
             <Markdown className="fig-caption" src={fig.caption} />
             <div className="chips">
               <span className="rel-label">Shown in</span>
@@ -46,6 +49,14 @@ export function FigurePanel() {
 
 export function Lightbox() {
   const { work, state, dispatch } = useReader();
+  const close = useRef<HTMLButtonElement>(null);
+  // Focus moves into the lightbox when it opens and back to what opened it when it closes.
+  useEffect(() => {
+    if (!state.lightbox) return;
+    const opener = document.activeElement as HTMLElement | null;
+    close.current?.focus();
+    return () => opener?.focus?.();
+  }, [state.lightbox]);
   if (!state.lightbox) return null;
   const fig = work.figures[state.lightbox];
   if (!fig) return null;
@@ -54,7 +65,7 @@ export function Lightbox() {
       <figure onClick={(e) => e.stopPropagation()}>
         <img src={fig.url} alt="" />
         <Markdown className="fig-caption" src={fig.caption} />
-        <button className="icon-btn lightbox-close" aria-label="Close" onClick={() => dispatch({ type: "lightbox", id: null })}>
+        <button ref={close} className="icon-btn lightbox-close" aria-label="Close figure" onClick={() => dispatch({ type: "lightbox", id: null })}>
           ×
         </button>
       </figure>

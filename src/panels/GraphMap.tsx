@@ -204,9 +204,14 @@ export function GraphMap() {
       <div className="graph-bar">
         <span>
           {active
-            ? `“${plainTitle(active.title)}” and its ${(focus?.size ?? 1) - 1} neighbours`
+            ? `“${plainTitle(active.title)}” and its ${(focus?.size ?? 1) - 1} neighbour${(focus?.size ?? 1) - 1 === 1 ? "" : "s"}`
             : `${Object.keys(work.nodes).length} Nodes, layered from Context to the Conclusion`}
         </span>
+        {!active && state.cleared && (
+          <button className="link-btn" onClick={() => dispatch({ type: "restoreTrail" })} title="Bring back the Trail you just cleared">
+            Undo clear
+          </button>
+        )}
         {active && (
           <button className="link-btn" onClick={() => dispatch({ type: "clearTrail" })} title="Clear the Trail and the highlight">
             Clear
