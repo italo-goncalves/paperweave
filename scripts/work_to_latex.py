@@ -36,6 +36,8 @@ def node_tex(work, nid):
     for etype in EDGE_TYPES:
         if edges.get(etype):
             lines.append(f"\\{EDGE_COMMANDS[etype]}{{{', '.join(edges[etype])}}}")
+    for entry in meta.get("notation") or []:
+        lines.append(f"\\notation{{{entry['tex']}}}{{{inline(entry['meaning'])}}}")
     where = nid
     if ntype == "primer":
         lines.append(blocks(body, where))
@@ -73,6 +75,8 @@ def main_tex(work, tier="full", noprimers=False):
         out.append("\\results{" + ", ".join(m["results"]) + "}")
     for fid, fig in (m.get("figures") or {}).items():
         out.append(f"\\declarefigure{{{fid}}}{{{fig['file']}}}{{{inline(fig.get('caption', ''))}}}")
+    for entry in work.notation:
+        out.append(f"\\notation{{{entry['tex']}}}{{{inline(entry['meaning'])}}}")
     if m.get("abstract"):
         out += ["\\begin{abstract}", blocks(m["abstract"], "abstract", notes=False), "\\end{abstract}"]
     out += ["", "\\begin{document}", "\\maketitle", ""]

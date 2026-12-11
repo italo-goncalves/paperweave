@@ -42,7 +42,7 @@ The **Graph map** draws the whole Work in a fixed layered layout, from Context a
 
 ### Equations and Notes, on demand
 
-Equations keep their numbers across the whole Work. Hovering over a reference such as "(12)" shows the equation where you are reading; clicking it opens the Node that holds it. The paper's footnotes become **Notes**: a small number that shows its text on hover, and stays open when clicked.
+Equations keep their numbers across the whole Work. Hovering over a reference such as "(12)" shows the equation where you are reading; clicking it opens the Node that holds it. Hovering over an equation itself lists what each of its symbols means, from the Work's **Notation table**. The paper's footnotes become **Notes**: a small number that shows its text on hover, and stays open when clicked.
 
 | Equation reference | Note |
 |---|---|
@@ -71,7 +71,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173. Every Work under `works/` is bundled in; pick one from the menu in the top bar, or open `?work=<id>` directly.
+Then open http://localhost:5173. Every Work under `works/` and `examples/` is bundled in; pick one from the menu in the top bar, or open `?work=<id>` directly.
 
 `works/` is not versioned, so a fresh clone has no Work of its own. To see the app straight away, copy the small sample Work that the tests use:
 
@@ -94,10 +94,16 @@ The Gists and Summaries are a draft in the converter's words until someone check
 
 ### Or write the files yourself
 
-A Work is a folder of plain files (`manifest.yaml`, `references.yaml`, `figures/` and one Markdown file per Node), described in [docs/work-format.md](docs/work-format.md). Check a Work after editing it:
+A Work is a folder of plain files (`manifest.yaml`, `references.yaml`, an optional `notation.yaml`, `figures/` and one Markdown file per Node), described in [docs/work-format.md](docs/work-format.md). Check a Work after editing it:
 
 ```bash
 python -P scripts/validate_work.py works/<id>
+```
+
+and list, for every equation, what each symbol will be shown to mean and which symbols have no meaning yet:
+
+```bash
+node --no-warnings scripts/notation_check.mjs works/<id> --gaps
 ```
 
 The Python scripts need Python 3.10 or later and PyYAML.

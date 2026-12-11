@@ -258,3 +258,17 @@ a { color: var(--type-method); }
   font-size: 0.9em; line-height: 1.45;
 }
 .note-popover.note-pinned { pointer-events: auto; border-color: var(--type-method); }
+
+/* Notation: hovering over (or focusing) a display equation lists what its symbols mean. */
+.math-display[data-symbols] { cursor: help; border-radius: 4px; }
+.math-display[data-symbols]:focus-visible { outline: 2px solid var(--type-method); outline-offset: 2px; }
+.symbol-popover {
+  position: fixed; z-index: 50; max-width: min(92vw, 34em); pointer-events: none;
+  background: var(--bg-panel); color: inherit; border: 1px solid var(--border);
+  border-radius: 6px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); padding: 0.45em 0.8em;
+  font-size: 0.9em; line-height: 1.4;
+}
+.symbol-popover dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25em 0.9em; margin: 0; }
+.symbol-row { display: contents; }
+.symbol-popover dt { text-align: right; white-space: nowrap; }
+.symbol-popover dd { margin: 0; overflow-wrap: anywhere; }

@@ -170,15 +170,18 @@ def blocks(text, where="body", notes=True):
     out, i = [], 0
     while i < len(lines):
         line = lines[i]
-        if line == r"\begin{itemize}":
+        m = re.fullmatch(r"\\begin\{(itemize|enumerate)\}", line)
+        if m:
+            env, n = m.group(1), 1
             i += 1
-            while i < len(lines) and lines[i] != r"\end{itemize}":
+            while i < len(lines) and lines[i] != rf"\end{{{env}}}":
                 if not lines[i].startswith("\\item "):
                     raise FormatError(f"{where}: only one-line \\item entries are allowed in a list: {lines[i][:60]!r}")
-                out.append("- " + _inline(lines[i][6:], where, defs))
+                out.append(("- " if env == "itemize" else f"{n}. ") + _inline(lines[i][6:], where, defs))
+                n += 1
                 i += 1
             if i == len(lines):
-                raise FormatError(f"{where}: itemize is not closed")
+                raise FormatError(f"{where}: {env} is not closed")
             i += 1
             continue
         m = re.fullmatch(r"\\begin\{pwtable\}\{([lcr]+)\}", line)

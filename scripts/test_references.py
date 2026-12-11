@@ -45,7 +45,8 @@ def bst_format(refs):
     for m in re.finditer(r"\\bibitem\[\{(.*?)\((.*?)\)(.*?)\}\]\{(.*?)\}\n(.*?)(?=\n\n|\n\\end)", text, re.S):
         short, year, _long, key, body = m.groups()
         body = re.sub(r"\\url\{(.*?)\}", r"\1", " ".join(body.split()))
-        out[key] = {"label": untex(f"{short} {year}"), "text": untex(body)}
+        # BibTeX wraps long lines, a long organisation name in the label included.
+        out[key] = {"label": untex(" ".join(f"{short} {year}".split())), "text": untex(body)}
     return out
 
 

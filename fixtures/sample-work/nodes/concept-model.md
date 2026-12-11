@@ -2,6 +2,11 @@
 id: concept-model
 type: concept
 title: The $\boldsymbol\Sigma$ model
+notation:
+  - tex: p
+    meaning: probability density
+  - tex: c
+    meaning: a constant that does not depend on $y$
 ---
 
 ## Gist

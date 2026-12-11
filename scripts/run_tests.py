@@ -14,11 +14,12 @@ PER_WORK = ["validate_work.py", "test_paper_order.py", "test_references.py", "te
 
 def main(folders):
     folders = folders or ["fixtures/sample-work"]
-    runs = [[s, f] for f in folders for s in PER_WORK] + [["test_import_bib.py"]]
+    runs = [[s, f] for f in folders for s in PER_WORK] + [["test_import_bib.py"], ["test_symbols.mjs"]]
     failed = []
     for script, *args in runs:
         print(f"== {script} {' '.join(args)}", flush=True)
-        if subprocess.run([sys.executable, "-P", str(HERE / script), *args]).returncode:
+        run = ["node", "--no-warnings"] if script.endswith(".mjs") else [sys.executable, "-P"]
+        if subprocess.run([*run, str(HERE / script), *args]).returncode:
             failed.append(" ".join([script, *args]))
     print("\n" + ("FAILED:\n  " + "\n  ".join(failed) if failed else f"all {len(runs)} checks passed"))
     sys.exit(1 if failed else 0)

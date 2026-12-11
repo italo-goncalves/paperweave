@@ -17,6 +17,11 @@ We maximise Equation [[#eq-likelihood]] by gradient ascent.[^1]
 - Initialise.
 - Iterate until convergence.
 
+Each iteration, in order:
+
+1. Update the estimate.
+2. Check the change against the tolerance.
+
 ![[fig-sample]]
 
 | Setting | Value | Note |

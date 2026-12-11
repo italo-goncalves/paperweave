@@ -18,11 +18,18 @@ export function EquationPopover() {
     const out = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest?.("a.eq-ref[data-eq]")) setShown(null);
     };
+    // A click on the reference scrolls to the equation, which moves the reference from under
+    // the pointer without a mouseout; the preview would stay behind at its old place.
+    const hide = () => setShown(null);
     document.addEventListener("mouseover", over);
     document.addEventListener("mouseout", out);
+    document.addEventListener("click", hide, true);
+    document.addEventListener("scroll", hide, true);
     return () => {
       document.removeEventListener("mouseover", over);
       document.removeEventListener("mouseout", out);
+      document.removeEventListener("click", hide, true);
+      document.removeEventListener("scroll", hide, true);
     };
   }, []);
 

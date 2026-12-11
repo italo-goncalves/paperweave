@@ -14,7 +14,8 @@ Check, relentlessly and Node by Node:
 2. **Full tiers.** Each Full tier carries the paper's wording. Report any sentence that is changed in meaning, any passage of the paper's body that appears in no Node, and any that appears in two.
 3. **Gists and Summaries.** Each says what the paper says and nothing more: no stronger claim, no missing qualifier, no number the paper does not give, no finding attributed to the wrong case or method.
 4. **Primers.** Each is correct as a standalone explanation of its Concept.
-5. **Edges.** Each `uses`, `relies_on` and `supports` Edge reflects a dependency the paper actually states or relies on.
-6. **The paper itself.** Contradictions within the paper (a number that differs between a table and the text, a claim the figures do not show).
+5. **Notation.** Run `node --no-warnings scripts/notation_check.mjs <Work folder>`: for each display equation it prints the meanings a Reader sees on hover. Check each meaning against how the paper uses the symbol at that point, and report wrong meanings and symbols left without one that the paper defines.
+6. **Edges.** Each `uses`, `relies_on` and `supports` Edge reflects a dependency the paper actually states or relies on.
+7. **The paper itself.** Contradictions within the paper (a number that differs between a table and the text, a claim the figures do not show).
 
 Report one finding per line: the Node id (or `references` / `manifest`), the tier, what the Work says, what the source says (with its page or line), and whether the error is the Work's or the paper's. Report "no findings" for a category only after checking every Node in it.

@@ -21,13 +21,14 @@ The Full tiers carry the paper's wording. Edit a sentence only where a Node boun
    - LaTeX source: [latex-source.md](latex-source.md)
    - PDF only: [pdf-source.md](pdf-source.md)
 
-3. **Draft the graph.** Read [authoring.md](authoring.md), then split the text into Nodes and write every Gist, Summary, Primer and Edge by its rules. Done when every passage of the paper's body sits in exactly one Node's Full tier (or is listed in `review.md` as deliberately left out, with the reason), every tiered Node has a Gist, every Result is in the manifest's `results` list in the paper's order, and the one Conclusion synthesises the Results.
+3. **Draft the graph.** Read [authoring.md](authoring.md), then split the text into Nodes and write every Gist, Summary, Primer, Edge and notation entry by its rules. Done when every passage of the paper's body sits in exactly one Node's Full tier (or is listed in `review.md` as deliberately left out, with the reason), every tiered Node has a Gist, every Result is in the manifest's `results` list in the paper's order, and the one Conclusion synthesises the Results.
 
 4. **Make it pass.** Run, from the repository root:
    - `python -P scripts/validate_work.py works/<id>`: errors fixed; read each note (Inline link without an Edge) and either add the Edge or leave it knowingly.
    - `python -P scripts/test_round_trip.py works/<id>`: every file reproduced byte for byte.
    - `python -P scripts/test_references.py works/<id>`: the app and the bst agree.
-   Done when all three pass and, for the LaTeX branch, no `\todo` is left in the `.tex`.
+   - `node --no-warnings scripts/notation_check.mjs works/<id> --gaps`: every symbol the paper defines has a meaning where it is used (authoring.md, Notation).
+   Done when all four pass and, for the LaTeX branch, no `\todo` is left in the `.tex`.
 
 5. **Check fidelity with fresh eyes.** Dispatch a subagent with the brief in [fidelity-check.md](fidelity-check.md), the source path and the Work path, and nothing of your own reading. Fix what it shows to be your error (a mistranscribed number, a Gist that overstates); record what it shows to be the paper's own problem in `review.md`. Done when every finding is either fixed or recorded.
 
